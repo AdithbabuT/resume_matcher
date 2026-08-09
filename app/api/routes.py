@@ -2,14 +2,14 @@ from fastapi import APIRouter, UploadFile, File, Form, HTTPException
 
 from app.services.resume_parser import extract_text_from_pdf, ResumeParserError
 from app.services.jd_parser import validate_job_description, JDValidationError
-from app.services.llm_service import extract_resume_info, extract_jd_info
+from app.services.llm_service import extract_resume_info, extract_jd_info, LLMResponseError
 
 router = APIRouter()
 
 
 @router.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "service": "Resume Analyzer API"}
 
 
 @router.post("/analyze")
@@ -27,11 +27,12 @@ async def analyze_resume(
         # 3. Validate job description
         jd_text = validate_job_description(job_description)
 
-        # 4. Extract structured info using LLM
+        # 4. Extract structured info using LLM / Analysis service
         resume_data = extract_resume_info(resume_text)
         jd_data = extract_jd_info(jd_text)
 
         return {
+            "status": "success",
             "resume": resume_data,
             "job_description": jd_data
         }
@@ -46,5 +47,4 @@ async def analyze_resume(
         raise HTTPException(status_code=500, detail=str(e))
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
+        raise HTTPException(status_code=500, detail=f"Unexpected error: {str(e)}")
